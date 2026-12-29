@@ -29,7 +29,7 @@ class Buzon{
   w.onclose=()=>{const v=this.vivo;this.vivo=0;clearInterval(this.pul);if(v)cambia();this.falla++;setTimeout(()=>this.abre(),Math.min(20000,1200*this.falla))};w.onerror=()=>{}}
  a(c,t,m){if(this.w&&this.w.readyState===1)try{this.w.send(JSON.stringify({type:'CANDIDATE',dst:'porcuatro-'+c,payload:{t,m}}))}catch(e){}}
  sus(){}desus(){}
- pub(t,m){if(!this.vivo||!m)return;t=t.slice(RAIZ.length);const p=t.split('/');if(p[0]!==cod())return this.a(p[0],t,m);if(p[1]==='p')for(const a of amigos)this.a(a,t,m);else{const r=rival();if(r&&!canales.some(c=>c!==this&&c.vivo&&c.oye===r[0]))this.a(r[0],t,m)}}
+ pub(t,m){if(!this.vivo||!m)return;t=t.slice(RAIZ.length);const p=t.split('/');if(p[0]!==cod())return this.a(p[0],t,m);if(p[1]==='p')for(const a of amigos)this.a(a,t,m);/* el partido no pasa por aquí: echa a quien manda demasiado */}
 }
 const canales=[],todos=(t,m,g)=>canales.forEach(c=>c.pub(RAIZ+t,m,g));
 const ficha=()=>JSON.stringify({f:yo.f,s:yo.s||{e:'menu',h:'',inv:[]},on:1,t:Date.now(),q:++sec}),presenta=()=>{if(cod())todos(cod()+'/p',ficha(),1)};
