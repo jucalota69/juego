@@ -21,13 +21,23 @@ class Canal{
  desus(t){if(!this.subs.delete(t))return;this.manda(162,[0,2,...this.tx(t)])}
  pub(t,m,guarda){if(this.vivo)this.manda(48|(guarda?1:0),[...this.tx(t),...TE.encode(m)])}
 }
+// Segundo camino, por el puerto normal de internet: el buzón público de PeerJS lleva mensajes de un código a otro
+class Buzon{
+ constructor(){this.vivo=0;this.falla=0;this.abre()}
+ abre(){let k='';try{k=localStorage.getItem('pc-tok');if(!k)localStorage.setItem('pc-tok',k=Math.random().toString(36).slice(2,12))}catch(e){k=Math.random().toString(36).slice(2,12)}let w;try{w=this.w=new WebSocket((window.PC_BUZON||'wss://0.peerjs.com/peerjs?key=peerjs')+'&id=porcuatro-'+cod()+'&token='+k)}catch(e){return}
+  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type==='OPEN'){this.vivo=1;this.falla=0;clearInterval(this.pul);this.pul=setInterval(()=>{try{w.send('{"type":"HEARTBEAT"}')}catch(x){}presenta()},15000);presenta();cambia()}else if(m.type==='CANDIDATE'&&m.payload&&typeof m.payload.t==='string'&&/^porcuatro-/.test(m.src||'')){const c=m.src.slice(10),p=m.payload.t.split('/');if(p[0]!==c&&p[2]!==c)return;const v=V.get(c),n=!v||!v.on;recibe(RAIZ+m.payload.t,String(m.payload.m),this);if(n&&p[1]==='p'&&amigos.includes(c))this.a(c,cod()+'/p',ficha())}};
+  w.onclose=()=>{const v=this.vivo;this.vivo=0;clearInterval(this.pul);if(v)cambia();this.falla++;setTimeout(()=>this.abre(),Math.min(20000,1200*this.falla))};w.onerror=()=>{}}
+ a(c,t,m){if(this.w&&this.w.readyState===1)try{this.w.send(JSON.stringify({type:'CANDIDATE',dst:'porcuatro-'+c,payload:{t,m}}))}catch(e){}}
+ sus(){}desus(){}
+ pub(t,m){if(!this.vivo||!m)return;t=t.slice(RAIZ.length);const p=t.split('/');if(p[0]!==cod())return this.a(p[0],t,m);if(p[1]==='p')for(const a of amigos)this.a(a,t,m);else{const r=rival();if(r&&!canales.some(c=>c!==this&&c.vivo&&c.oye===r[0]))this.a(r[0],t,m)}}
+}
 const canales=[],todos=(t,m,g)=>canales.forEach(c=>c.pub(RAIZ+t,m,g));
-const presenta=()=>{if(cod())todos(cod()+'/p',JSON.stringify({f:yo.f,s:yo.s||{e:'menu',h:'',inv:[]},on:1,t:Date.now(),q:++sec}),1)};
+const ficha=()=>JSON.stringify({f:yo.f,s:yo.s||{e:'menu',h:'',inv:[]},on:1,t:Date.now(),q:++sec}),presenta=()=>{if(cod())todos(cod()+'/p',ficha(),1)};
 const suscribe=()=>{for(const c of canales){if(!c.vivo)continue;c.sus(RAIZ+cod()+'/a/+');c.sus(RAIZ+cod()+'/x/+');for(const a of amigos)for(const k of'pei')c.sus(RAIZ+a+'/'+k)}};
 const recibe=(t,m,c)=>{const p=t.slice(RAIZ.length).split('/');if(m.length>9000)return;let d;try{d=m?JSON.parse(m):null}catch(e){return}
  if(p[0]===cod()&&p[1]==='a'){if(!d||!ok(p[2])||p[2]===cod())return;todos(cod()+'/a/'+p[2],'',1);if(!amigos.includes(p[2])&&!nuevos.some(x=>x.id===p[2])){nuevos.push({id:p[2],n:String(d.n||'').slice(0,12)});cambia()}return}
  if(p[0]===cod()&&p[1]==='x'){if(d&&amigos.includes(p[2]))senal(p[2],d);return}
- if(!amigos.includes(p[0])||!d)return;mete(p[0],p[1],d,c)};
+ if(!amigos.includes(p[0])||!d)return;c.oye=p[0];mete(p[0],p[1],d,c)};
 const mete=(id,k,d,c)=>{let v=V.get(id);if(!v)V.set(id,v={q:{},visto:0});if(k==='p'){if(d.q&&v.q.p>=d.q&&d.on)return;if(!d.on&&v.on){const h=Date.now();setTimeout(()=>{if(v.on&&v.visto<h){v.on=0;cambia();directo()}},c&&canales.filter(x=>x.vivo).length>1?17000:2500);return}/* si cae un canal pero el otro sigue, no cuenta como desconexión */v.q.p=d.q||0;if(d.f&&d.f.id===id)v.f=d.f;v.s=d.s||{};v.on=d.on&&Math.abs(Date.now()-(d.t||0))<120000;if(d.on)v.visto=Date.now()}
  else{const q=d._q||0;if(v.q[k]>=q)return;v.q[k]=q;delete d._q;v[k]=d;v.visto=Date.now()}cambia();directo()};
 setInterval(()=>{for(const v of V.values())if(v.on&&Date.now()-v.visto>42000){v.on=0;cambia()}},4000);
@@ -40,7 +50,7 @@ const junta=pc=>new Promise(f=>{if(pc.iceGatheringState==='complete')return f();
 const ofrece=async()=>{try{const d=D,pc=cable();oye(pc.createDataChannel('r'));oye(pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));await pc.setLocalDescription(await pc.createOffer());await junta(pc);if(D===d)todos(d.id+'/x/'+cod(),JSON.stringify({o:pc.localDescription.sdp}))}catch(e){}};
 let ult='';const senal=async(id,m)=>{try{const k=JSON.stringify(m);if(k===ult)return;ult=k;if(m.o){if(!D||D.id!==id)D={id};if(D.pc)try{D.pc.close()}catch(e){}const d=D,pc=cable();await pc.setRemoteDescription({type:'offer',sdp:m.o});await pc.setLocalDescription(await pc.createAnswer());await junta(pc);if(D===d)todos(id+'/x/'+cod(),JSON.stringify({a:pc.localDescription.sdp}))}else if(m.a&&D&&D.id===id&&D.pc.signalingState==='have-local-offer')await D.pc.setRemoteDescription({type:'answer',sdp:m.a})}catch(e){}};
 // ---------- lo que usa el juego ----------
-const empieza=()=>{if(canales.length||sala||!cod())return;if(window.claude&&claude.use){if(R.pide)return;R.pide=1;claude.use('room').then(r=>{if(!r)return;sala=r;r.onPeers(c=>{sala_=c.peers;cambia()},()=>{sala=null;sala_=[];cambia()});for(const k of'fsei')if(yo[k])r.presence({[k]:yo[k]}).catch(()=>{});cambia()}).catch(()=>{});return}for(const u of SITIOS)canales.push(new Canal(u))};
+const empieza=()=>{if(canales.length||sala||!cod())return;if(window.claude&&claude.use){if(R.pide)return;R.pide=1;claude.use('room').then(r=>{if(!r)return;sala=r;r.onPeers(c=>{sala_=c.peers;cambia()},()=>{sala=null;sala_=[];cambia()});for(const k of'fsei')if(yo[k])r.presence({[k]:yo[k]}).catch(()=>{});cambia()}).catch(()=>{});return}for(const u of SITIOS)canales.push(new Canal(u));canales.push(new Buzon);setInterval(()=>{for(const a of amigos)if(!V.has(a))R.saluda(a)},9000)};
 R.viva=()=>sala?(sala.connected()?1:0):canales.some(c=>c.vivo)?1:0;R.directa=()=>D&&D.u&&D.u.readyState==='open'?1:0;
 R.pon=(c,j)=>{let v=null;try{v=j?JSON.parse(j):null}catch(e){return}yo[c]=v;if(c==='f')empieza();if(sala){sala.presence({[c]:v}).catch(()=>{});return}if(c==='f'||c==='s'){if(c==='f')suscribe();presenta();directo();return}if(!v)return;const m={...v,_q:++sec};
  if(c==='e'&&D&&D.u&&D.u.readyState==='open'){try{D.u.send(JSON.stringify({k:'e',d:m}));return}catch(e){}}if(c==='i'&&D&&D.r&&D.r.readyState==='open')try{D.r.send(JSON.stringify({k:'i',d:m}))}catch(e){}todos(cod()+'/'+c,JSON.stringify(m))};
